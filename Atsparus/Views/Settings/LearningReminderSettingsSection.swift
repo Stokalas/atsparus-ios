@@ -45,7 +45,7 @@ struct LearningReminderSettingsSection: View {
         } header: {
             Text("Pranešimai")
         } footer: {
-            Text("Trumpas kvietimas pasimokyti kasdien 19:00 vietos laiku.")
+            Text("Trumpas kvietimas pasimokyti kasdien 19:00.")
         }
     }
 }

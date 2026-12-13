@@ -89,6 +89,14 @@ struct SettingsView: View {
                 } footer: {
                     Text("Pasirinkus „Sistemos“, programa naudos telefono išvaizdos nustatymą.")
                 }
+
+                #if DEBUG
+                Section("Diagnostika") {
+                    Button("Sukelti bandomąją strigtį", role: .destructive) {
+                        fatalError("Atsparus: intentional Crashlytics test crash")
+                    }
+                }
+                #endif
             }
             .navigationTitle("Nustatymai")
             .alert("Ištrinti paskyrą?", isPresented: $confirmsAccountDeletion) {

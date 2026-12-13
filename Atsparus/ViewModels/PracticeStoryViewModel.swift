@@ -12,6 +12,7 @@ final class PracticeStoryViewModel {
     let template: PracticeStoryTemplate
     private(set) var story: StoryDefinition?
     private(set) var storyCaption = ""
+    private(set) var storyIntroduction: String?
     private(set) var isPreparing = false
     private(set) var errorMessage: String?
 
@@ -45,23 +46,26 @@ final class PracticeStoryViewModel {
 
         task = Task { [weak self] in
             do {
-                let text: String?
-                let caption: String
                 if hasNetworkConnection {
-                    text = try await CloudStoryGenerator.generate(for: template.pattern)
-                    caption = "DI · OPENAI"
+                    guard let variant = CloudPracticeVariant.options(for: template.pattern).randomElement() else {
+                        throw PracticeGenerationError.invalidOutput
+                    }
+                    let text = try await CloudStoryGenerator.generate(for: template.pattern, variant: variant)
+                    try Task.checkCancellation()
+                    guard let self, self.requestID == id else { return }
+                    guard let text else {
+                        self.errorMessage = "Prisijunk prie paskyros, kad galėtum kurti situacijas internetu, arba rinkis paruoštą situaciją."
+                        self.finish()
+                        return
+                    }
+                    let generated = try template.generatedCloudStory(from: text, variant: variant)
+                    self.show(generated.story, caption: "DI · OPENAI", introduction: generated.introduction)
                 } else {
-                    text = try await LocalStoryGenerator.shared.generate(prompt: template.prompt).text
-                    caption = "DI · ĮRENGINYJE"
+                    let result = try await LocalStoryGenerator.shared.generate(prompt: template.prompt)
+                    try Task.checkCancellation()
+                    guard let self, self.requestID == id else { return }
+                    self.show(try template.generatedStory(from: result.text), caption: "DI · ĮRENGINYJE")
                 }
-                try Task.checkCancellation()
-                guard let self, self.requestID == id else { return }
-                guard let text else {
-                    self.errorMessage = "Prisijunk prie paskyros, kad galėtum kurti situacijas internetu, arba rinkis paruoštą situaciją."
-                    self.finish()
-                    return
-                }
-                self.show(try template.generatedStory(from: text), caption: caption)
             } catch {
                 guard let self, self.requestID == id, !Task.isCancelled else { return }
                 switch error as? GeneratorError {
@@ -95,8 +99,9 @@ final class PracticeStoryViewModel {
         errorMessage = "Ruošimas atšauktas. Gali bandyti dar kartą."
     }
 
-    private func show(_ story: StoryDefinition, caption: String) {
+    private func show(_ story: StoryDefinition, caption: String, introduction: String? = nil) {
         storyCaption = caption
+        storyIntroduction = introduction ?? template.introduction
         self.story = story.shufflingChoices()
         history.recordPlayed(template.pattern)
         finish()

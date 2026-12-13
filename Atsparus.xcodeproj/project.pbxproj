@@ -19,6 +19,7 @@
 		3795B5C030A4BC9800F9F5B6 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = 3795B5BF30A4BC9800F9F5B6 /* MLXLMCommon */; };
 		3795B5C330A4BCBD00F9F5B6 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 3795B5C230A4BCBD00F9F5B6 /* HuggingFace */; };
 		3795B5C630A4BCDB00F9F5B6 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 3795B5C530A4BCDB00F9F5B6 /* Tokenizers */; };
+		60B4BA9EA1934DF6B776A2A1 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 60B4BA9EA1934DF6B776A2A2 /* FirebaseCrashlytics */; };
 		EB55777CF5534C1B81D3E335 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = C22B5124A0934181954434F5 /* FirebaseFunctions */; };
 /* End PBXBuildFile section */
 
@@ -55,6 +56,7 @@
 			files = (
 				3795B5BE30A4BC9800F9F5B6 /* MLXLLM in Frameworks */,
 				3795B5A9309F5DC800F9F5B6 /* FirebaseCore in Frameworks */,
+				60B4BA9EA1934DF6B776A2A1 /* FirebaseCrashlytics in Frameworks */,
 				3795B5C330A4BCBD00F9F5B6 /* HuggingFace in Frameworks */,
 				3795B5A6309F5D8900F9F5B6 /* FirebaseAuth in Frameworks */,
 				3795B5C630A4BCDB00F9F5B6 /* Tokenizers in Frameworks */,
@@ -121,6 +123,7 @@
 				37420B37306ADABB005B836D /* Sources */,
 				37420B38306ADABB005B836D /* Frameworks */,
 				37420B39306ADABB005B836D /* Resources */,
+				60B4BA9EA1934DF6B776A2A3 /* Upload Crashlytics Symbols */,
 			);
 			buildRules = (
 			);
@@ -131,6 +134,7 @@
 			packageProductDependencies = (
 				3795B5A5309F5D8900F9F5B6 /* FirebaseAuth */,
 				3795B5A8309F5DC800F9F5B6 /* FirebaseCore */,
+				60B4BA9EA1934DF6B776A2A2 /* FirebaseCrashlytics */,
 				3795B5B2309F65C400F9F5B6 /* GoogleSignIn */,
 				3795B5B4309F65C400F9F5B6 /* GoogleSignInSwift */,
 				3795B5B6309F99DE00F9F5B6 /* FirebaseFirestore */,
@@ -196,6 +200,27 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		60B4BA9EA1934DF6B776A2A3 /* Upload Crashlytics Symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			inputPaths = (
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Resources/DWARF/$(PRODUCT_NAME)",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Resources/DWARF$(CRASHLYTICS_EXTRA_DSYM_INPUT)",
+			);
+			name = "Upload Crashlytics Symbols";
+			shellPath = /bin/sh;
+			shellScript = (
+				"\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"",
+				"",
+			);
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		37420B37306ADABB005B836D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -239,7 +264,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 3BVK8HGTQ4;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -332,8 +357,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				CRASHLYTICS_EXTRA_DSYM_INPUT = "/$(PRODUCT_NAME).debug.dylib";
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3BVK8HGTQ4;
+				ENABLE_DEBUG_DYLIB = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Atsparus/Info.plist;
@@ -512,6 +539,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 3795B5C430A4BCDB00F9F5B6 /* XCRemoteSwiftPackageReference "swift-transformers" */;
 			productName = Tokenizers;
+		};
+		60B4BA9EA1934DF6B776A2A2 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3795B5A4309F5D8900F9F5B6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
 		};
 		C22B5124A0934181954434F5 /* FirebaseFunctions */ = {
 			isa = XCSwiftPackageProductDependency;

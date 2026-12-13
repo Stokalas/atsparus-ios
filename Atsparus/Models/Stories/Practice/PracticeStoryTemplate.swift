@@ -52,6 +52,34 @@ struct PracticeStoryTemplate {
     }
 
     func generatedStory(from response: String) throws -> StoryDefinition {
+        let messages = try decodedFields(from: response)
+        try validateMessages(messages, allowsBriefFollowUp: false)
+        return applying(messages)
+    }
+
+    func generatedCloudStory(from response: String, variant: CloudPracticeVariant) throws
+        -> (story: StoryDefinition, introduction: String) {
+        var messages = try decodedFields(from: response)
+        guard let scene = messages.removeValue(forKey: "scene"),
+              (12...220).contains(scene.trimmingCharacters(in: .whitespacesAndNewlines).count),
+              !scene.contains("["), !scene.contains("]"),
+              case .narration = definition.node(for: variant.verificationNode)?.content,
+              definition.node(for: variant.verificationNode)?.outcome == nil,
+              !slots.contains(where: { $0.nodeID == variant.verificationNode }) else {
+            throw PracticeGenerationError.invalidOutput
+        }
+
+        let links = try NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+        guard !containsUnexpectedLink(scene, detector: links) else {
+            throw PracticeGenerationError.invalidOutput
+        }
+
+        try validateMessages(messages, allowsBriefFollowUp: true)
+        messages[variant.verificationNode] = variant.verification
+        return (applying(messages), introduction + "\n\n" + scene)
+    }
+
+    private func decodedFields(from response: String) throws -> [String: String] {
         var text = response.trimmingCharacters(in: .whitespacesAndNewlines)
         for prefix in ["```json\n", "```\n"] {
             if text.hasPrefix(prefix), text.hasSuffix("```") {
@@ -62,24 +90,31 @@ struct PracticeStoryTemplate {
 
         guard text.count <= 5_000,
               let data = text.data(using: .utf8),
-              let messages = try? JSONDecoder().decode([String: String].self, from: data),
-              Set(messages.keys) == Set(slots.map(\.nodeID)) else {
+              let fields = try? JSONDecoder().decode([String: String].self, from: data) else {
+            throw PracticeGenerationError.invalidOutput
+        }
+
+        return fields
+    }
+
+    private func validateMessages(_ messages: [String: String], allowsBriefFollowUp: Bool) throws {
+        guard Set(messages.keys) == Set(slots.map(\.nodeID)) else {
             throw PracticeGenerationError.invalidOutput
         }
 
         let links = try NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
         for slot in slots {
+            let briefFollowUp = allowsBriefFollowUp && slot.nodeID == "follow-up"
+            let minimumLength = briefFollowUp ? 12 : 40
             guard let message = messages[slot.nodeID],
-                  (40...650).contains(message.count),
-                  values.keys.allSatisfy({ message.contains($0) }) else {
+                  (minimumLength...650).contains(message.count),
+                  briefFollowUp || values.keys.allSatisfy({ message.contains($0) }) else {
                 throw PracticeGenerationError.invalidOutput
             }
 
             let lower = message.lowercased()
-            guard !lower.contains("http"), !lower.contains("www."),
-                  !lower.contains("<think"), !message.contains("@"),
-                  slot.forbiddenFragments.allSatisfy({ !lower.contains($0.lowercased()) }),
-                  links.firstMatch(in: message, range: NSRange(message.startIndex..., in: message)) == nil else {
+            guard !containsUnexpectedLink(message, detector: links),
+                  slot.forbiddenFragments.allSatisfy({ !lower.contains($0.lowercased()) }) else {
                 throw PracticeGenerationError.invalidOutput
             }
 
@@ -88,8 +123,12 @@ struct PracticeStoryTemplate {
                 throw PracticeGenerationError.invalidOutput
             }
         }
+    }
 
-        return applying(messages)
+    private func containsUnexpectedLink(_ text: String, detector: NSDataDetector) -> Bool {
+        let lower = text.lowercased()
+        return lower.contains("http") || lower.contains("www.") || lower.contains("<think") || text.contains("@")
+            || detector.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
     }
 
     private func render(_ text: String) -> String {

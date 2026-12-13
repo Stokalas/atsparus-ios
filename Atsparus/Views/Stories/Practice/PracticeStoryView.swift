@@ -28,7 +28,7 @@ struct PracticeStoryView: View {
                     story: story,
                     sources: model.template.sources,
                     caption: model.storyCaption,
-                    introduction: model.template.introduction,
+                    introduction: model.storyIntroduction,
                     onCompletion: onCompletion,
                     onClose: close
                 )
@@ -65,18 +65,26 @@ struct PracticeStoryView: View {
             .padding(.vertical, 6)
             .background(AppPalette.surface)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    Text(model.template.definition.title).font(.largeTitle.bold())
-                    Text(model.template.introduction).font(.title3)
-                    Text("Tai išgalvota situacija. Tikrų duomenų pateikti nereikės.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+            if model.isPreparing {
+                VStack(spacing: 16) {
+                    ProgressView()
+                        .accessibilityHidden(true)
+                    Text("Ruošiama situacija…")
+                        .multilineTextAlignment(.center)
+                    Button("Atšaukti") { model.cancel() }
+                        .buttonStyle(StoryChoiceButtonStyle())
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        Text(model.template.definition.title).font(.largeTitle.bold())
+                        Text(model.template.introduction).font(.title3)
+                        Text("Tai išgalvota situacija. Tikrų duomenų pateikti nereikės.")
+                            .font(.subheadline).foregroundStyle(.secondary)
 
-                    if model.isPreparing {
-                        ProgressView("Ruošiama situacija…")
-                        Button("Atšaukti") { model.cancel() }
-                            .buttonStyle(StoryChoiceButtonStyle())
-                    } else {
                         if let error = model.errorMessage {
                             Text(error).font(.callout).foregroundStyle(AppPalette.warning)
                         }
@@ -88,9 +96,9 @@ struct PracticeStoryView: View {
                         Button("Naudoti paruoštą situaciją") { model.usePreparedStory() }
                             .buttonStyle(StoryChoiceButtonStyle())
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(24)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(24)
             }
         }
     }

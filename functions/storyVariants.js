@@ -1,3 +1,5 @@
+const { cloudScenarios } = require("./cloudScenarios");
+
 const scenarios = new Map([
   ["parcelFee", {
     firstKey: "message",
@@ -23,20 +25,46 @@ const scenarios = new Map([
 ]);
 
 function scenarioFor(data) {
-  if (!data || typeof data !== "object" || Object.keys(data).length !== 1 ||
-      typeof data.pattern !== "string") {
+  if (!data || typeof data !== "object" || typeof data.pattern !== "string") {
     return undefined;
   }
-  return scenarios.get(data.pattern);
+  const scenario = scenarios.get(data.pattern);
+  if (Object.keys(data).length === 1) return scenario;
+
+  const cloud = cloudScenarios.get(data.pattern);
+  if (!scenario || !cloud || Object.keys(data).length !== 2 ||
+      typeof data.variant !== "string" || !Object.hasOwn(cloud.variantContext, data.variant)) {
+    return undefined;
+  }
+  return {
+    ...scenario,
+    brief: cloud.initial,
+    context: cloud.variantContext[data.variant],
+    followUp: cloud.followUp,
+  };
 }
 
 function requestBody(scenario) {
+  const varied = scenario.context !== undefined;
+  const properties = {
+    [scenario.firstKey]: { type: "string" },
+    "follow-up": { type: "string" },
+  };
+  if (varied) properties.scene = { type: "string" };
+
   return {
     model: "gpt-6-luna",
     store: false,
     reasoning: { effort: "none" },
-    max_output_tokens: 400,
-    instructions: [
+    max_output_tokens: varied ? 500 : 400,
+    instructions: varied ? [
+      "Write a short simulated exercise in natural Lithuanian for a fraud-awareness app.",
+      "The scene field is one short sentence in the second person about an ordinary moment or motivation. Continue from the stated context without spoiling the result of any verification.",
+      "Keep the messages concise. Let the first read naturally for its channel and let the follow-up answer the learner's question instead of copying the first.",
+      "You can vary tone, rhythm, and small everyday details. Keep the core event and amount consistent. The initial message must include each supplied placeholder once, literally unchanged. The follow-up can reuse any relevant placeholders or omit them.",
+      "Use no real people or companies, domains, URLs, addresses, contact details, digit strings, account details, payment instructions, or Markdown. Use only the supplied placeholders for fictional identifiers.",
+      "Write the scene and the two messages. Do not include choices, advice, a verdict, or a debrief.",
+    ].join(" ") : [
       "Write two fictional incoming messages for a Lithuanian fraud-awareness exercise.",
       "Use natural Lithuanian, roughly 25–40 words in each message.",
       "Use only the scenario facts and repeat every required placeholder once in each message.",
@@ -45,7 +73,11 @@ function requestBody(scenario) {
     ].join(" "),
     input: [
       scenario.brief,
-      "Start with the initial message and follow with a short follow-up.",
+      ...(varied ? [
+        "Opening context: " + scenario.context,
+        "Write the scene as a separate field. Its details should fit the initial message and the follow-up.",
+        "Follow-up: " + scenario.followUp,
+      ] : ["Start with the initial message and follow with a short follow-up."]),
       "Required placeholders: " + scenario.placeholders.join(", "),
     ].join("\n"),
     text: {
@@ -55,11 +87,8 @@ function requestBody(scenario) {
         strict: true,
         schema: {
           type: "object",
-          properties: {
-            [scenario.firstKey]: { type: "string" },
-            "follow-up": { type: "string" },
-          },
-          required: [scenario.firstKey, "follow-up"],
+          properties,
+          required: Object.keys(properties),
           additionalProperties: false,
         },
       },
@@ -81,18 +110,26 @@ function responseText(response, scenario) {
   }
 
   const messages = JSON.parse(content[0].text);
-  if (!messages || typeof messages !== "object" || Object.keys(messages).length !== 2) {
+  const varied = scenario.context !== undefined;
+  const keys = [scenario.firstKey, "follow-up"];
+  if (varied) keys.push("scene");
+  if (!messages || typeof messages !== "object" || Object.keys(messages).length !== keys.length) {
     throw new Error("Unexpected message keys");
   }
 
-  for (const key of [scenario.firstKey, "follow-up"]) {
+  for (const key of keys) {
     const message = messages[key];
-    if (typeof message !== "string" || message.length < 40 || message.length > 650) {
+    const minLength = varied && key !== scenario.firstKey ? 12 : 40;
+    const maxLength = key === "scene" ? 220 : 650;
+    if (typeof message !== "string" || message.trim().length < minLength || message.length > maxLength) {
       throw new Error("Invalid message length");
     }
     const tokens = message.match(/\[[^\]]*\]/g) ?? [];
-    if (tokens.length !== scenario.placeholders.length ||
-        !scenario.placeholders.every((token) => tokens.includes(token))) {
+    const allowedTokens = key === "scene" ? [] : scenario.placeholders;
+    const requiresEveryToken = !varied || key === scenario.firstKey;
+    if (!tokens.every((token) => allowedTokens.includes(token)) ||
+        new Set(tokens).size !== tokens.length ||
+        (requiresEveryToken && tokens.length !== allowedTokens.length)) {
       throw new Error("Unexpected placeholders");
     }
     const plainText = message.replace(/\[[^\]]*\]/g, "");
