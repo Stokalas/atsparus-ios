@@ -4,6 +4,21 @@ A SwiftUI application for practising how to recognise phishing and other social-
 
 Open `Atsparus.xcodeproj` in Xcode and select the Atsparus scheme. Prepared practice can run in the simulator; test local model generation on a supported iPhone.
 
+## Run the unit tests
+
+1. Open `Atsparus.xcodeproj` and select the **Atsparus** scheme.
+2. Select an installed iPhone simulator.
+3. Choose **Product → Test** or press **⌘U**. The results appear in Xcode’s Test navigator. You can also run a single test from the play icon beside it.
+
+The [Swift Testing suite](AtsparusTests) covers sequential lesson unlocking, review selection, and offline progress storage and merging. It runs with local test data and requires no sign-in or AI model. Xcode resolves the app’s Swift packages on the first build.
+
+From the repository root, you can also run the suite in Terminal. Replace `iPhone 17` with the name of an installed simulator.
+
+```sh
+xcodebuild test -project Atsparus.xcodeproj -scheme Atsparus \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
 ## Project structure
 
 ```text
